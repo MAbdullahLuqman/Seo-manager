@@ -1,0 +1,27 @@
+1:"$Sreact.fragment"
+2:I[3296,["520","static/chunks/app/login/page-7e10ad0db3f62e54.js"],"LoginClient"]
+3:I[90484,[],"OutletBoundary"]
+4:"$Sreact.suspense"
+8:I[90484,[],"ViewportBoundary"]
+9:I[90484,[],"MetadataBoundary"]
+b:I[57121,[],""]
+c:I[74581,[],""]
+f:I[19782,["226","static/chunks/70ad8dad-c9933df3cb830ce9.js","863","static/chunks/f6e815a6-ef875d3cf136325d.js","301","static/chunks/0e142730-62e1cf45cc269eba.js","681","static/chunks/681-dd7cb096fc4b7d3f.js","500","static/chunks/500-2d1136a2b6ea2d76.js","177","static/chunks/app/layout-8a3b0ed8e9190fff.js"],"AuthProvider"]
+10:I[56210,["226","static/chunks/70ad8dad-c9933df3cb830ce9.js","863","static/chunks/f6e815a6-ef875d3cf136325d.js","301","static/chunks/0e142730-62e1cf45cc269eba.js","681","static/chunks/681-dd7cb096fc4b7d3f.js","500","static/chunks/500-2d1136a2b6ea2d76.js","177","static/chunks/app/layout-8a3b0ed8e9190fff.js"],"AppSidebar"]
+11:I[56210,["226","static/chunks/70ad8dad-c9933df3cb830ce9.js","863","static/chunks/f6e815a6-ef875d3cf136325d.js","301","static/chunks/0e142730-62e1cf45cc269eba.js","681","static/chunks/681-dd7cb096fc4b7d3f.js","500","static/chunks/500-2d1136a2b6ea2d76.js","177","static/chunks/app/layout-8a3b0ed8e9190fff.js"],"MobileNav"]
+12:I[17267,["39","static/chunks/app/error-301eb16dafacfeae.js"],"default"]
+13:I[98500,["500","static/chunks/500-2d1136a2b6ea2d76.js","345","static/chunks/app/not-found-0ef2b9d9905e0702.js"],""]
+:HL["/_next/static/css/56ce34ca0154ec1a.css","style"]
+7:X
+e:X
+e:C
+0:{"buildId":"J3qAujJ4ImYIRwaWiSkJE","data":[{"rsc":["$","$1","c",{"children":[["$","$L2",null,{}],null,["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"isPartial":"$@6","staleTime":"$7","varyParams":null},{"rsc":["$","$1","h",{"children":[null,["$","$L8",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L9",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Login - Searchlight SEO Console"}],["$","meta","1",{"name":"description","content":"Sign in with Google to connect Search Console."}]]}]}]}],null]}],"isPartial":"$@a","staleTime":"$7","varyParams":null},{"rsc":["$","$1","c",{"children":[null,["$","$Lb",null,{"parallelRouterKey":"children","template":["$","$Lc",null,{}]}]]}],"isPartial":"$@d","staleTime":"$7","varyParams":"$e"},{"rsc":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/56ce34ca0154ec1a.css","precedence":"next"}]],["$","html",null,{"lang":"en","className":"dark","children":["$","body",null,{"children":["$","$Lf",null,{"children":["$","div",null,{"className":"flex min-h-screen w-full bg-background","children":[["$","$L10",null,{}],["$","div",null,{"className":"flex min-w-0 flex-1 flex-col","children":[["$","$L11",null,{}],["$","main",null,{"className":"flex-1 px-4 py-6 md:px-8 md:py-8","children":["$","$Lb",null,{"parallelRouterKey":"children","error":"$12","errorStyles":[],"errorScripts":null,"template":["$","$Lc",null,{}],"notFound":[["$","div",null,{"className":"flex min-h-[70vh] items-center justify-center px-4","children":["$","div",null,{"className":"max-w-md text-center","children":[["$","h1",null,{"className":"text-7xl font-bold text-foreground","children":"404"}],["$","h2",null,{"className":"mt-4 text-xl font-semibold text-foreground","children":"Page not found"}],["$","p",null,{"className":"mt-2 text-sm text-muted-foreground","children":"The page you are looking for does not exist or has been moved."}],["$","div",null,{"className":"mt-6","children":["$","$L13",null,{"href":"/","className":"inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90","children":"Go home"}]}]]}]}],[]]}]}]]}]]}]}]}]}]]}],"isPartial":"$@14","staleTime":"$7","varyParams":null}],"isUpgradeableISRFallback":false,"a":"$@15","rootVaryParams":null,"needsRuntimeRequest":"$@16"}
+5:null
+7:300
+16:true
+7:C
+15:0
+a:"$undefined"
+d:"$undefined"
+14:"$undefined"
+6:"$undefined"

@@ -1,0 +1,15 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/_global-error/page": "/_global-error",
+  "/api/google/oauth/start/route": "/api/google/oauth/start",
+  "/api/google/search-console/connect/route": "/api/google/search-console/connect",
+  "/api/google/search-console/property/route": "/api/google/search-console/property",
+  "/api/onboarding/session/route": "/api/onboarding/session",
+  "/keywords/page": "/keywords",
+  "/login/page": "/login",
+  "/onboarding/page": "/onboarding",
+  "/page": "/",
+  "/pages/page": "/pages",
+  "/sitemap/page": "/sitemap",
+  "/settings/page": "/settings"
+}
