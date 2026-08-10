@@ -5,7 +5,7 @@ import pytest
 from cryptography.fernet import Fernet
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -20,7 +20,11 @@ from app.models import (
     CreditTransaction,
     GA4DailyMetric,
     GSCDailyMetric,
+    KeywordImport,
+    Opportunity,
     Organization,
+    Project,
+    SignupEvent,
     User,
     UserRole,
 )
@@ -138,6 +142,66 @@ def test_upsert_google_account_preserves_existing_refresh_token(
     assert session_token.count(".") == 2
 
 
+def test_google_signup_creates_one_profile_and_signup_event(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        settings, "google_token_encryption_key", Fernet.generate_key().decode("utf-8")
+    )
+    monkeypatch.setattr(settings, "admin_email_set", set())
+    profile = {
+        "sub": "google-sub-1",
+        "email": "NewUser@Example.com",
+        "name": "New User",
+        "email_verified": True,
+    }
+    tokens = {"access_token": "access", "refresh_token": "refresh", "expires_in": 3600}
+
+    first = upsert_google_account(db_session, profile, tokens)
+    second = upsert_google_account(
+        db_session, profile, {"access_token": "access-2", "expires_in": 3600}
+    )
+
+    assert first.user_id == second.user_id
+    users = db_session.scalars(select(User).where(User.email == "newuser@example.com")).all()
+    assert len(users) == 1
+    user = users[0]
+    assert user.auth_provider_user_id == "google-sub-1"
+    assert user.created_at.tzinfo is not None
+    assert user.email_verified_at is not None
+    assert user.last_login_at is not None
+    assert user.role == UserRole.USER
+    events = db_session.scalars(
+        select(SignupEvent).where(SignupEvent.event_name == "user_signed_up")
+    ).all()
+    assert len(events) == 1
+
+
+def test_admin_role_is_server_controlled(
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        settings, "google_token_encryption_key", Fernet.generate_key().decode("utf-8")
+    )
+    monkeypatch.setattr(settings, "admin_email_set", {"admin@example.com"})
+
+    admin = upsert_google_account(
+        db_session,
+        {"email": "admin@example.com", "name": "Admin", "role": "USER"},
+        {"access_token": "access", "expires_in": 3600},
+    ).user
+    normal = upsert_google_account(
+        db_session,
+        {"email": "normal@example.com", "name": "Normal", "role": "ADMIN"},
+        {"access_token": "access-2", "expires_in": 3600},
+    ).user
+
+    assert admin.role == UserRole.ADMIN
+    assert normal.role == UserRole.USER
+
+
 def test_protected_tasks_reject_missing_and_expired_session(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
@@ -212,6 +276,213 @@ def test_state_changing_task_requests_require_allowed_origin(
     )
     assert created.status_code == 201
     assert created.json()["organization_id"] == user.organization_id
+
+
+def test_admin_routes_require_admin_role(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    normal = create_user(db_session, "normal-admin-check@example.com")
+    admin = create_user(db_session, "admin-check@example.com")
+    admin.role = UserRole.ADMIN
+    db_session.commit()
+
+    normal_response = client.get(
+        "/api/admin/summary", cookies={"seo_session": create_session_jwt(normal)}
+    )
+    admin_response = client.get(
+        "/api/admin/summary", cookies={"seo_session": create_session_jwt(admin)}
+    )
+
+    assert normal_response.status_code == 403
+    assert admin_response.status_code == 200
+    assert "total_registered_users" in admin_response.json()
+
+
+def test_users_cannot_access_another_users_projects(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    user_a = create_user(db_session, "project-a@example.com")
+    user_b = create_user(db_session, "project-b@example.com")
+    project_b = Project(
+        organization_id=user_b.organization_id,
+        owner_user_id=user_b.id,
+        name="B Site",
+        domain="b.example",
+    )
+    db_session.add(project_b)
+    db_session.commit()
+
+    token_a = create_session_jwt(user_a)
+    response = client.get("/api/projects", cookies={"seo_session": token_a})
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+
+    blocked_import = client.post(
+        "/api/imports",
+        cookies={"seo_session": token_a},
+        headers={"origin": settings.cors_origins[0]},
+        json={
+            "project_id": project_b.id,
+            "original_filename": "keywords.csv",
+            "content": "query,url,impressions,clicks,position\nseo,https://b.example,100,1,10",
+        },
+    )
+    assert blocked_import.status_code == 404
+
+
+def test_keyword_import_analysis_persists_opportunities(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    user = create_user(db_session, "importer@example.com")
+    token = create_session_jwt(user)
+
+    created = client.post(
+        "/api/imports",
+        cookies={"seo_session": token},
+        headers={"origin": settings.cors_origins[0]},
+        json={
+            "original_filename": "keywords.csv",
+            "content": (
+                "query,url,impressions,clicks,position\n"
+                "seo tool,https://example.com/a,1200,10,9\n"
+                "bad formula,=cmd,100,1,11\n"
+            ),
+        },
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["import"]["status"] == "completed"
+    assert body["import"]["valid_rows"] == 1
+    assert body["import"]["rejected_rows"] == 1
+    assert body["opportunity_count"] >= 1
+    assert (
+        db_session.scalar(select(KeywordImport).where(KeywordImport.user_id == user.id)) is not None
+    )
+    assert (
+        db_session.scalar(
+            select(Opportunity).where(Opportunity.organization_id == user.organization_id)
+        )
+        is not None
+    )
+
+    duplicate = client.post(
+        "/api/imports",
+        cookies={"seo_session": token},
+        headers={"origin": settings.cors_origins[0]},
+        json={
+            "original_filename": "keywords-again.csv",
+            "content": (
+                "query,url,impressions,clicks,position\n"
+                "seo tool,https://example.com/a,1200,10,9\n"
+                "bad formula,=cmd,100,1,11\n"
+            ),
+        },
+    )
+    assert duplicate.status_code == 201
+    assert duplicate.json()["duplicate"] is True
+    assert len(db_session.scalars(select(KeywordImport)).all()) == 1
+
+
+def test_invalid_keyword_import_returns_useful_error(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    user = create_user(db_session, "bad-import@example.com")
+    response = client.post(
+        "/api/imports",
+        cookies={"seo_session": create_session_jwt(user)},
+        headers={"origin": settings.cors_origins[0]},
+        json={"original_filename": "bad.csv", "content": "query,url\nseo,https://example.com"},
+    )
+    assert response.status_code == 400
+    assert "Missing required columns" in response.json()["detail"]
+
+
+def test_opportunity_conversion_and_task_status_persist(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    user = create_user(db_session, "opportunity@example.com")
+    opportunity = Opportunity(
+        organization_id=user.organization_id,
+        title="Striking distance keyword",
+        url="https://example.com/page",
+        query="seo",
+        opportunity_type="striking_distance",
+        explanation="Position 9 with impressions.",
+        evidence={"position": 9, "impressions": 1000},
+    )
+    db_session.add(opportunity)
+    db_session.commit()
+    token = create_session_jwt(user)
+
+    first = client.post(
+        f"/api/opportunities/{opportunity.id}/convert-to-task",
+        cookies={"seo_session": token},
+        headers={"origin": settings.cors_origins[0]},
+    )
+    second = client.post(
+        f"/api/opportunities/{opportunity.id}/convert-to-task",
+        cookies={"seo_session": token},
+        headers={"origin": settings.cors_origins[0]},
+    )
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json()["duplicate"] is True
+    assert len(db_session.scalars(select(ContentTask)).all()) == 1
+
+    task_id = first.json()["task"]["id"]
+    updated = client.put(
+        f"/api/tasks/{task_id}",
+        cookies={"seo_session": token},
+        headers={"origin": settings.cors_origins[0]},
+        json={"status": "IN_PROGRESS"},
+    )
+    listed = client.get("/api/tasks", cookies={"seo_session": token})
+    assert updated.status_code == 200
+    assert listed.json()[0]["status"] == "IN_PROGRESS"
+
+
+def test_admin_users_pagination_filtering_and_secret_redaction(
+    db_session: Session,
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "session_jwt_secret", "test-secret-value-with-32-plus-bytes")
+    admin = create_user(db_session, "admin-list@example.com")
+    admin.role = UserRole.ADMIN
+    active = create_user(db_session, "active-user@example.com")
+    inactive = create_user(db_session, "inactive-user@example.com")
+    inactive.account_status = "disabled"
+    db_session.commit()
+
+    response = client.get(
+        "/api/admin/users?page=1&page_size=1&account_status=active",
+        cookies={"seo_session": create_session_jwt(admin)},
+    )
+    payload = response.json()
+    serialized = str(payload).lower()
+    assert response.status_code == 200
+    assert payload["page_size"] == 1
+    assert payload["total"] >= 2
+    assert all(item["account_status"] == "active" for item in payload["items"])
+    assert active.email in serialized
+    assert "access_token" not in serialized
+    assert "refresh_token" not in serialized
+    assert "secret" not in serialized
 
 
 def test_database_constraints_prevent_duplicate_dangerous_rows(db_session: Session) -> None:

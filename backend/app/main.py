@@ -1,7 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
+from app.api.imports import router as imports_router
+from app.api.opportunities import router as opportunities_router
+from app.api.projects import router as projects_router
 from app.api.tasks import router as tasks_router
 from app.core.config import settings
 
@@ -30,6 +34,10 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(tasks_router)
+    app.include_router(projects_router)
+    app.include_router(imports_router)
+    app.include_router(opportunities_router)
+    app.include_router(admin_router)
     app.include_router(auth_router)
 
     return app

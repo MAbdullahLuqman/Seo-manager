@@ -5,11 +5,11 @@ import "@/styles.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Searchlight - SEO Management Dashboard",
-    template: "%s - Searchlight SEO Console",
+    default: "Searvo - SEO Workflow Manager",
+    template: "%s - Searvo",
   },
   description:
-    "A clean dashboard for Google Search Console and Google Analytics data backed by PostgreSQL.",
+    "Klarai's SEO workflow manager for Search Console and Analytics workflows backed by PostgreSQL.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

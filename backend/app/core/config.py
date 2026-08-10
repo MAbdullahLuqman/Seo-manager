@@ -33,10 +33,15 @@ class Settings(BaseSettings):
     frontend_base_url: str = Field(default="http://localhost:3000", alias="FRONTEND_BASE_URL")
     environment: str = Field(default="development", alias="ENVIRONMENT")
     cron_secret: str | None = Field(default=None, alias="CRON_SECRET")
+    admin_emails: str = Field(default="", alias="ADMIN_EMAILS")
 
     @cached_property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.api_cors_origins.split(",") if origin.strip()]
+
+    @cached_property
+    def admin_email_set(self) -> set[str]:
+        return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}
 
     @staticmethod
     def normalize_postgres_url(url: str) -> str:

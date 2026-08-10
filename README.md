@@ -1,6 +1,7 @@
-# SEO Workflow Manager
+# Searvo
 
-Lean SEO workflow app with a Next.js frontend, FastAPI backend, and Supabase-hosted PostgreSQL.
+Searvo is Klarai's lean SEO workflow app with a Next.js frontend, FastAPI backend,
+and Supabase-hosted PostgreSQL.
 
 ## Architecture
 
@@ -9,6 +10,7 @@ Lean SEO workflow app with a Next.js frontend, FastAPI backend, and Supabase-hos
 - Database: PostgreSQL through Supabase. Use the pooled URL for `DATABASE_URL`; use the direct/session URL for `DIRECT_URL` migrations.
 - Auth: backend-created `seo_session` HttpOnly cookie after Google OAuth.
 - Google: OAuth is used only to connect Google Search Console and GA4 read-only access. Provider tokens are encrypted before storage.
+- Admin: read-only `/admin` area backed by server-side role checks. First admins are bootstrapped through backend `ADMIN_EMAILS`.
 
 Firebase has been removed from the production path.
 
@@ -48,7 +50,19 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 ## Database
 
-Run migrations with Alembic. The schema scopes agency-owned rows by `organization_id`, uses foreign keys, and has uniqueness constraints for retry-safe GSC metrics, GA4 metrics, content decay tasks, and credit idempotency keys.
+Run migrations with Alembic. The schema scopes agency-owned rows by `organization_id`,
+uses foreign keys, and has uniqueness constraints for retry-safe GSC metrics, GA4 metrics,
+content decay tasks, keyword imports, opportunities, signup events, and credit idempotency keys.
+
+## Admin Setup
+
+Set the first admin in the backend environment only:
+
+```bash
+ADMIN_EMAILS=you@example.com
+```
+
+Then sign in with Google using that email and open `/admin`. See `docs/admin-setup.md`.
 
 ## Google OAuth
 
@@ -59,6 +73,12 @@ http://localhost:8000/api/auth/google/callback
 ```
 
 Production should use the Render API URL. Required scopes are Search Console read-only and Analytics read-only.
+
+## Keyword Imports
+
+CSV analysis stays in FastAPI. The import API validates file size, required columns,
+formula-like text values, numeric fields, duplicate uploads, and persists import history plus
+generated opportunities.
 
 ## Tests
 

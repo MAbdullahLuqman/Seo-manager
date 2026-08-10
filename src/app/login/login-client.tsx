@@ -17,7 +17,7 @@ export function LoginClient() {
           <LogIn className="size-5" />
         </div>
         <h1 className="mt-5 text-2xl font-semibold tracking-tight text-foreground">
-          Sign in to Searchlight
+          Sign in to Searvo
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Use your Google account to access the dashboard and connect Search Console.

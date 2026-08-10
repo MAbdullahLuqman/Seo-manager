@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import GoogleAccount, Organization, User
+from app.models import GoogleAccount, Organization, User, UserRole
+from app.services.activity import log_event
 from app.services.session_jwt import create_session_jwt
 from app.services.token_crypto import encrypt_token
 
@@ -108,20 +109,41 @@ def upsert_google_account(
             detail="Google profile did not include an email address.",
         )
 
+    email = email.strip().lower()
+    now = datetime.now(UTC)
+    provider_user_id = profile.get("sub") if isinstance(profile.get("sub"), str) else None
+    is_admin = email in settings.admin_email_set
+
     user = db.scalar(select(User).where(User.email == email))
+    created_user = False
     if user is None:
         organization = Organization(name=f"{email} Organization")
         user = User(
             email=email,
+            auth_provider_user_id=provider_user_id,
             name=profile.get("name"),
             avatar_url=profile.get("picture"),
+            role=UserRole.ADMIN if is_admin else UserRole.USER,
+            email_verified_at=now if profile.get("email_verified") is True else None,
+            last_login_at=now,
+            last_active_at=now,
             organization=organization,
         )
         db.add(user)
         db.flush()
+        created_user = True
     else:
+        if provider_user_id and user.auth_provider_user_id is None:
+            user.auth_provider_user_id = provider_user_id
         user.name = profile.get("name") or user.name
         user.avatar_url = profile.get("picture") or user.avatar_url
+        user.last_login_at = now
+        user.last_active_at = now
+        user.updated_at = now
+        if profile.get("email_verified") is True and user.email_verified_at is None:
+            user.email_verified_at = now
+        if is_admin:
+            user.role = UserRole.ADMIN
 
     google_account = db.scalar(
         select(GoogleAccount).where(
@@ -147,6 +169,16 @@ def upsert_google_account(
         google_account.refresh_token = encrypt_token(refresh_token)
     if isinstance(expires_in, int):
         google_account.token_expiry = datetime.now(UTC) + timedelta(seconds=expires_in)
+
+    if created_user:
+        log_event(
+            db,
+            user,
+            "user_signed_up",
+            {"auth_provider": "google"},
+            idempotency_key=f"user_signed_up:{user.id}",
+        )
+    log_event(db, user, "user_logged_in", {"auth_provider": "google"})
 
     db.commit()
     db.refresh(google_account)

@@ -11,6 +11,7 @@ import {
   Sparkles,
   LogOut,
   Plug,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/auth";
 
@@ -23,11 +24,14 @@ const items = [
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
 
+const adminItem = { title: "Admin", url: "/admin", icon: ShieldCheck } as const;
+
 export function AppSidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const displayName = user?.name || "SEO Manager";
   const email = user?.email ?? "Not signed in";
+  const navItems = user?.role === "ADMIN" ? [...items, adminItem] : items;
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -42,13 +46,13 @@ export function AppSidebar() {
           <Sparkles className="size-4.5" />
         </span>
         <div className="leading-tight">
-          <p className="text-sm font-semibold text-foreground">Searchlight</p>
-          <p className="text-xs text-muted-foreground">SEO Console</p>
+          <p className="text-sm font-semibold text-foreground">Searvo</p>
+          <p className="text-xs text-muted-foreground">by Klarai</p>
         </div>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3">
-        {items.map((item) => {
+        {navItems.map((item) => {
           const active = pathname === item.url;
           return (
             <Link
@@ -91,9 +95,11 @@ export function AppSidebar() {
 
 export function MobileNav() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const navItems = user?.role === "ADMIN" ? [...items, adminItem] : items;
   return (
     <nav className="sticky top-0 z-20 flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden">
-      {items.map((item) => (
+      {navItems.map((item) => (
         <Link
           key={item.url}
           href={item.url}

@@ -23,3 +23,7 @@ class Organization(Base):
     google_accounts = relationship("GoogleAccount", back_populates="organization")
     content_tasks = relationship("ContentTask", back_populates="organization")
     credit_transactions = relationship("CreditTransaction", back_populates="organization")
+    projects = relationship("Project", back_populates="organization")
+    keyword_imports = relationship("KeywordImport", back_populates="organization")
+    opportunities = relationship("Opportunity", back_populates="organization")
+    signup_events = relationship("SignupEvent", back_populates="organization")

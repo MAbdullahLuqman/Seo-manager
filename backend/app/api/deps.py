@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
-from app.models import User
+from app.models import User, UserRole
 from app.services.session_jwt import decode_session_jwt
 
 
@@ -34,6 +34,12 @@ def get_current_user(
             detail="Authentication required.",
         )
     return user
+
+
+def require_admin(current_user: Annotated[User, Depends(get_current_user)]) -> User:
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied.")
+    return current_user
 
 
 def verify_same_origin_for_write(
