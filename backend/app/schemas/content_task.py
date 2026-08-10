@@ -1,29 +1,22 @@
-import enum
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
-from pydantic import BaseModel, ConfigDict, Field
-
-
-class ContentTaskStatus(str, enum.Enum):
-    todo = "todo"
-    in_progress = "in_progress"
-    review = "review"
-    done = "done"
+from app.models import ContentTaskStatus
 
 
 class ContentTaskBase(BaseModel):
-    url: str = Field(min_length=1, max_length=2048)
-    status: ContentTaskStatus = ContentTaskStatus.todo
-    drop_percentage: float | None = None
+    url: HttpUrl
+    status: ContentTaskStatus = ContentTaskStatus.TO_DO
+    drop_percentage: float | None = Field(default=None, ge=0, le=100)
 
 
 class ContentTaskCreate(ContentTaskBase):
-    organization_id: str = "default"
+    pass
 
 
 class ContentTaskUpdate(BaseModel):
-    url: str | None = Field(default=None, min_length=1, max_length=2048)
+    url: HttpUrl | None = None
     status: ContentTaskStatus | None = None
-    drop_percentage: float | None = None
+    drop_percentage: float | None = Field(default=None, ge=0, le=100)
 
 
 class ContentTaskRead(ContentTaskBase):

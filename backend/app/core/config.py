@@ -11,18 +11,6 @@ class Settings(BaseSettings):
         default="http://localhost:3000,http://localhost:5173",
         alias="API_CORS_ORIGINS",
     )
-    firebase_project_id: str = Field(
-        default="the-seo-manager",
-        alias="FIREBASE_PROJECT_ID",
-    )
-    firestore_database_id: str = Field(
-        default="(default)",
-        alias="FIRESTORE_DATABASE_ID",
-    )
-    firebase_service_account_path: str | None = Field(
-        default=None,
-        alias="FIREBASE_SERVICE_ACCOUNT_PATH",
-    )
     database_url: str = Field(
         default="postgresql+psycopg://postgres:postgres@localhost:5432/seo_workflow_manager",
         alias="DATABASE_URL",
@@ -43,6 +31,8 @@ class Settings(BaseSettings):
     session_jwt_audience: str = Field(default="seo-workflow-manager", alias="SESSION_JWT_AUDIENCE")
     session_jwt_ttl_minutes: int = Field(default=60 * 24 * 7, alias="SESSION_JWT_TTL_MINUTES")
     frontend_base_url: str = Field(default="http://localhost:3000", alias="FRONTEND_BASE_URL")
+    environment: str = Field(default="development", alias="ENVIRONMENT")
+    cron_secret: str | None = Field(default=None, alias="CRON_SECRET")
 
     @cached_property
     def cors_origins(self) -> list[str]:
@@ -63,5 +53,31 @@ class Settings(BaseSettings):
     def sqlalchemy_direct_url(self) -> str:
         return self.normalize_postgres_url(self.direct_url or self.database_url)
 
+    @cached_property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
+
+    def validate_production_secrets(self) -> None:
+        if not self.is_production:
+            return
+
+        if "*" in self.cors_origins:
+            raise RuntimeError("API_CORS_ORIGINS cannot contain '*' in production.")
+
+        missing = [
+            name
+            for name, value in (
+                ("DATABASE_URL", self.database_url),
+                ("GOOGLE_CLIENT_ID", self.google_client_id),
+                ("GOOGLE_CLIENT_SECRET", self.google_client_secret),
+                ("GOOGLE_TOKEN_ENCRYPTION_KEY", self.google_token_encryption_key),
+                ("SESSION_JWT_SECRET", self.session_jwt_secret),
+            )
+            if not value
+        ]
+        if missing:
+            raise RuntimeError(f"Missing required production settings: {', '.join(missing)}")
+
 
 settings = Settings()
+settings.validate_production_secrets()

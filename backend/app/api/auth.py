@@ -5,8 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
+from app.models import User
 from app.services.google_oauth import (
     build_google_auth_url,
     create_session_for_google_account,
@@ -18,6 +20,16 @@ from app.services.google_oauth import (
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 OAUTH_STATE_COOKIE = "seo_google_oauth_state"
+SESSION_COOKIE = "seo_session"
+
+
+def cookie_settings() -> dict[str, object]:
+    secure = settings.frontend_base_url.startswith("https://")
+    return {
+        "httponly": True,
+        "secure": secure,
+        "samesite": "none" if secure else "lax",
+    }
 
 
 def google_oauth_login_redirect() -> RedirectResponse:
@@ -26,10 +38,8 @@ def google_oauth_login_redirect() -> RedirectResponse:
     response.set_cookie(
         OAUTH_STATE_COOKIE,
         state,
-        httponly=True,
-        secure=settings.frontend_base_url.startswith("https://"),
-        samesite="lax",
         max_age=600,
+        **cookie_settings(),
     )
     return response
 
@@ -75,12 +85,47 @@ async def google_oauth_callback(
         status_code=status.HTTP_302_FOUND,
     )
     response.set_cookie(
-        "seo_session",
+        SESSION_COOKIE,
         session_jwt,
-        httponly=True,
-        secure=settings.frontend_base_url.startswith("https://"),
-        samesite="lax",
         max_age=settings.session_jwt_ttl_minutes * 60,
+        **cookie_settings(),
     )
-    response.delete_cookie(OAUTH_STATE_COOKIE)
+    cookie_options = cookie_settings()
+    response.delete_cookie(
+        OAUTH_STATE_COOKIE,
+        secure=bool(cookie_options["secure"]),
+        samesite=cookie_options["samesite"],
+    )
     return response
+
+
+@router.get("/me")
+def read_current_user(current_user: Annotated[User, Depends(get_current_user)]) -> dict[str, str]:
+    return {
+        "id": current_user.id,
+        "email": current_user.email,
+        "name": current_user.name or "",
+        "organization_id": current_user.organization_id,
+        "role": current_user.role.value,
+    }
+
+
+def logout_response() -> RedirectResponse:
+    response = RedirectResponse(settings.frontend_base_url, status_code=status.HTTP_302_FOUND)
+    cookie_options = cookie_settings()
+    response.delete_cookie(
+        SESSION_COOKIE,
+        secure=bool(cookie_options["secure"]),
+        samesite=cookie_options["samesite"],
+    )
+    return response
+
+
+@router.get("/logout", include_in_schema=False)
+def logout_get() -> RedirectResponse:
+    return logout_response()
+
+
+@router.post("/logout")
+def logout_post() -> RedirectResponse:
+    return logout_response()

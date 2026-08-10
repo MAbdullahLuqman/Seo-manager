@@ -12,7 +12,7 @@ function DataNotice({ error }: { error: string | undefined }) {
 
   return (
     <div className="rounded-2xl border border-warning/40 bg-warning-soft/20 p-4 text-sm text-warning">
-      Real Firestore data is not available yet: {error}
+      Real Google data is not available yet: {error}
     </div>
   );
 }
@@ -25,7 +25,7 @@ export default async function Overview() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">Site Overview</h1>
         <p className="text-sm text-muted-foreground">
-          Firestore data source · last 30 days · Search Console + Analytics
+          PostgreSQL data source · last 30 days · Search Console + Analytics
         </p>
       </header>
 

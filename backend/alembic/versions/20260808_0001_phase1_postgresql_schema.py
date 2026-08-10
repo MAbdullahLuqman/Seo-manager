@@ -22,7 +22,6 @@ def upgrade() -> None:
     content_task_status = sa.Enum(
         "TO_DO",
         "IN_PROGRESS",
-        "REVIEW",
         "DONE",
         name="content_task_status",
     )
@@ -39,18 +38,32 @@ def upgrade() -> None:
     op.create_table(
         "ga4_daily_metrics",
         sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("organization_id", sa.String(length=36), nullable=False),
         sa.Column("url", sa.String(length=2048), nullable=False),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("sessions", sa.Integer(), server_default="0", nullable=False),
         sa.Column("conversions", sa.Integer(), server_default="0", nullable=False),
         sa.Column("revenue", sa.Numeric(12, 2), server_default="0", nullable=False),
+        sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "organization_id",
+            "url",
+            "date",
+            name="uq_ga4_daily_metric_org_url_date",
+        ),
     )
     op.create_index(op.f("ix_ga4_daily_metrics_date"), "ga4_daily_metrics", ["date"])
+    op.create_index(
+        op.f("ix_ga4_daily_metrics_organization_id"),
+        "ga4_daily_metrics",
+        ["organization_id"],
+    )
     op.create_index(op.f("ix_ga4_daily_metrics_url"), "ga4_daily_metrics", ["url"])
     op.create_table(
         "gsc_daily_metrics",
         sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("organization_id", sa.String(length=36), nullable=False),
         sa.Column("url", sa.String(length=2048), nullable=False),
         sa.Column("query", sa.String(length=1024), nullable=False),
         sa.Column("date", sa.Date(), nullable=False),
@@ -58,10 +71,27 @@ def upgrade() -> None:
         sa.Column("impressions", sa.Integer(), server_default="0", nullable=False),
         sa.Column("ctr", sa.Numeric(12, 8), server_default="0", nullable=False),
         sa.Column("position", sa.Numeric(10, 4), server_default="0", nullable=False),
+        sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "organization_id",
+            "url",
+            "query",
+            "date",
+            name="uq_gsc_daily_metric_org_url_query_date",
+        ),
     )
     op.create_index(op.f("ix_gsc_daily_metrics_date"), "gsc_daily_metrics", ["date"])
-    op.create_index("ix_gsc_daily_metrics_url_date", "gsc_daily_metrics", ["url", "date"])
+    op.create_index(
+        "ix_gsc_daily_metrics_org_url_date",
+        "gsc_daily_metrics",
+        ["organization_id", "url", "date"],
+    )
+    op.create_index(
+        op.f("ix_gsc_daily_metrics_organization_id"),
+        "gsc_daily_metrics",
+        ["organization_id"],
+    )
     op.create_table(
         "users",
         sa.Column("id", sa.String(length=36), nullable=False),
@@ -84,9 +114,16 @@ def upgrade() -> None:
         sa.Column("drop_percentage", sa.Numeric(6, 2), nullable=True),
         sa.Column("assigned_to", sa.String(length=36), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["assigned_to"], ["users.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "organization_id",
+            "url",
+            "status",
+            name="uq_content_task_org_url_status",
+        ),
     )
     op.create_index(op.f("ix_content_tasks_organization_id"), "content_tasks", ["organization_id"])
     op.create_table(
@@ -95,9 +132,16 @@ def upgrade() -> None:
         sa.Column("organization_id", sa.String(length=36), nullable=False),
         sa.Column("amount", sa.Integer(), nullable=False),
         sa.Column("action_type", sa.String(length=100), nullable=False),
+        sa.Column("idempotency_key", sa.String(length=255), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.CheckConstraint("amount <> 0", name="ck_credit_transaction_amount_nonzero"),
         sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint(
+            "organization_id",
+            "idempotency_key",
+            name="uq_credit_transaction_org_idem",
+        ),
     )
     op.create_index(
         op.f("ix_credit_transactions_organization_id"),
@@ -138,9 +182,11 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_users_organization_id"), table_name="users")
     op.drop_index(op.f("ix_users_email"), table_name="users")
     op.drop_table("users")
-    op.drop_index("ix_gsc_daily_metrics_url_date", table_name="gsc_daily_metrics")
+    op.drop_index(op.f("ix_gsc_daily_metrics_organization_id"), table_name="gsc_daily_metrics")
+    op.drop_index("ix_gsc_daily_metrics_org_url_date", table_name="gsc_daily_metrics")
     op.drop_index(op.f("ix_gsc_daily_metrics_date"), table_name="gsc_daily_metrics")
     op.drop_table("gsc_daily_metrics")
+    op.drop_index(op.f("ix_ga4_daily_metrics_organization_id"), table_name="ga4_daily_metrics")
     op.drop_index(op.f("ix_ga4_daily_metrics_url"), table_name="ga4_daily_metrics")
     op.drop_index(op.f("ix_ga4_daily_metrics_date"), table_name="ga4_daily_metrics")
     op.drop_table("ga4_daily_metrics")

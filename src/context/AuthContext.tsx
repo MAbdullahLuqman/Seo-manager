@@ -1,25 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
-import { AuthContext, type AuthContextValue } from "@/context/auth";
-import { firebaseAuth, googleAuthProvider } from "@/lib/firebase/client";
+import { API_BASE } from "@/lib/api-client";
+import { AuthContext, type AuthContextValue, type SessionUser } from "@/context/auth";
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(firebaseAuth, (nextUser) => {
-      setUser(nextUser);
-      setLoading(false);
-    });
-
-    return unsubscribe;
+    fetch(`${API_BASE}/api/auth/me`, { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((nextUser: SessionUser | null) => setUser(nextUser))
+      .finally(() => setLoading(false));
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -28,10 +25,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       loading,
       isAuthenticated: Boolean(user),
       signInWithGoogle: async () => {
-        const credential = await signInWithPopup(firebaseAuth, googleAuthProvider);
-        return credential.user;
+        window.location.href = `${API_BASE}/api/auth/google/login`;
       },
-      signOut: () => signOut(firebaseAuth),
+      signOut: async () => {
+        window.location.href = `${API_BASE}/api/auth/logout`;
+      },
     }),
     [loading, user],
   );

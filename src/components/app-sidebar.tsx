@@ -26,7 +26,7 @@ const items = [
 export function AppSidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-  const displayName = user?.displayName ?? "SEO Manager";
+  const displayName = user?.name || "SEO Manager";
   const email = user?.email ?? "Not signed in";
   const initials = displayName
     .split(/\s+/)

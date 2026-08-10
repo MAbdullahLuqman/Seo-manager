@@ -1,43 +1,47 @@
-from functools import lru_cache
-from typing import Any
+from typing import Annotated
 
-import firebase_admin
-from fastapi import Header, HTTPException, status
-from firebase_admin import auth, credentials, firestore
+from fastapi import Cookie, Depends, Header, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.db.session import get_db
+from app.models import User
+from app.services.session_jwt import decode_session_jwt
 
 
-@lru_cache
-def get_firebase_app() -> firebase_admin.App:
-    if firebase_admin._apps:
-        return firebase_admin.get_app()
-
-    if settings.firebase_service_account_path:
-        cred = credentials.Certificate(settings.firebase_service_account_path)
-        return firebase_admin.initialize_app(cred, {"projectId": settings.firebase_project_id})
-
-    return firebase_admin.initialize_app(options={"projectId": settings.firebase_project_id})
-
-
-@lru_cache
-def get_firestore_client() -> firestore.Client:
-    return firestore.client(get_firebase_app(), database_id=settings.firestore_database_id)
-
-
-def get_current_firebase_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-    if not authorization or not authorization.startswith("Bearer "):
+def get_current_user(
+    db: Annotated[Session, Depends(get_db)],
+    seo_session: Annotated[str | None, Cookie()] = None,
+) -> User:
+    if not seo_session:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing Firebase ID token",
+            detail="Authentication required.",
         )
 
-    token = authorization.removeprefix("Bearer ").strip()
-    try:
-        get_firebase_app()
-        return auth.verify_id_token(token)
-    except Exception as exc:
+    payload = decode_session_jwt(seo_session)
+    user_id = payload.get("sub")
+    if not isinstance(user_id, str):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid Firebase ID token",
-        ) from exc
+            detail="Authentication required.",
+        )
+
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    return user
+
+
+def verify_same_origin_for_write(
+    request: Request,
+    origin: Annotated[str | None, Header()] = None,
+) -> None:
+    if request.method in {"GET", "HEAD", "OPTIONS"}:
+        return
+    if origin and origin in settings.cors_origins:
+        return
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied.")

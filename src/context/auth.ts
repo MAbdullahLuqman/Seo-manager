@@ -1,11 +1,18 @@
 import { createContext, useContext } from "react";
-import { type User } from "firebase/auth";
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  name: string;
+  organization_id: string;
+  role: string;
+}
 
 export interface AuthContextValue {
-  user: User | null;
+  user: SessionUser | null;
   loading: boolean;
   isAuthenticated: boolean;
-  signInWithGoogle: () => Promise<User>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 

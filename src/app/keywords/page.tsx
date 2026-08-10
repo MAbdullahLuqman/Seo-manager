@@ -6,7 +6,7 @@ import { formatNumber, isLowHanging } from "@/lib/seo-api";
 
 export const metadata: Metadata = {
   title: "Keyword Opportunities",
-  description: "Queries ranking on page two with real impression volume from Firestore data.",
+  description: "Queries ranking on page two with real impression volume.",
 };
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function Keywords() {
 
       {error && (
         <div className="rounded-2xl border border-warning/40 bg-warning-soft/20 p-4 text-sm text-warning">
-          Real Firestore data is not available yet: {error}
+          Real Google data is not available yet: {error}
         </div>
       )}
 

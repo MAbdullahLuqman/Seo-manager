@@ -5,7 +5,6 @@ description = "FastAPI backend for Abdullah's SEO Manager SaaS application."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.124.0",
-  "firebase-admin>=7.0.0",
   "cryptography>=50.0.0",
   "httpx>=0.28.0",
   "psycopg[binary]>=3.3.0",

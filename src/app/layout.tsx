@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: "%s - Searchlight SEO Console",
   },
   description:
-    "A clean dashboard for Google Search Console and Google Analytics data backed by Firestore.",
+    "A clean dashboard for Google Search Console and Google Analytics data backed by PostgreSQL.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

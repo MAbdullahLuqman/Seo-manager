@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/seo-api";
 
 export const metadata: Metadata = {
   title: "Page-Level Health",
-  description: "Inspect indexed pages from Firestore-backed Search Console and Analytics data.",
+  description: "Inspect indexed pages from Search Console and Analytics data.",
 };
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export default async function PagesHealth() {
 
       {error && (
         <div className="rounded-2xl border border-warning/40 bg-warning-soft/20 p-4 text-sm text-warning">
-          Real Firestore data is not available yet: {error}
+          Real Google data is not available yet: {error}
         </div>
       )}
 

@@ -8,14 +8,25 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.next/
+build/
+coverage/
+tsconfig.tsbuildinfo
 .venv
 venv
 __pycache__
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 *.egg-info
 .env
 .env.*
 !.env.example
 dist
+dist/
 dist-ssr
 .output
 .vinxi

@@ -23,7 +23,7 @@ export default async function SitemapPage() {
 
       {error && (
         <div className="rounded-2xl border border-warning/40 bg-warning-soft/20 p-4 text-sm text-warning">
-          Real Firestore data is not available yet: {error}
+          Real Google data is not available yet: {error}
         </div>
       )}
 

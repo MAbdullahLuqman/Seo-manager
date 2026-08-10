@@ -1,16 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { LogIn } from "lucide-react";
 import { useAuth } from "@/context/auth";
 
 export function LoginClient() {
-  const router = useRouter();
   const { loading, isAuthenticated, signInWithGoogle } = useAuth();
 
   async function handleSignIn() {
     await signInWithGoogle();
-    router.push("/onboarding");
   }
 
   return (

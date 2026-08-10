@@ -35,27 +35,27 @@ export default function SettingsPage() {
         <Row
           label="Google Search Console"
           value="Pending access"
-          hint="Will populate Firestore page metrics after OAuth/API access is added"
+          hint="Will populate PostgreSQL page metrics after OAuth/API access is added"
         />
         <Row
           label="Google Analytics 4"
           value="Pending access"
-          hint="Will populate Firestore daily metrics after GA access is added"
+          hint="Will populate PostgreSQL daily metrics after GA access is added"
         />
         <Row label="Reporting window" value="30 days" hint="Rolling daily aggregation" />
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-        <h2 className="text-base font-semibold text-foreground">Firestore collections</h2>
+        <h2 className="text-base font-semibold text-foreground">PostgreSQL metrics</h2>
         <Row
           label="Page metrics"
-          value={process.env["SEO_PAGE_METRICS_COLLECTION"] ?? "page_metrics"}
-          hint="Expected fields: url, query, impressions, clicks, position, bounce_rate"
+          value="gsc_daily_metrics"
+          hint="Expected fields: organization, url, query, date, impressions, clicks, position"
         />
         <Row
           label="Daily metrics"
-          value={process.env["SEO_DAILY_METRICS_COLLECTION"] ?? "daily_metrics"}
-          hint="Expected fields: date, impressions, sessions"
+          value="ga4_daily_metrics"
+          hint="Expected fields: organization, url, date, sessions, conversions, revenue"
         />
       </section>
     </div>
